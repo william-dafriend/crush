@@ -24,19 +24,23 @@ import (
 //	    [--max-tokens N] [--temperature F] [--top-p F] [--top-k N]
 //	    [--frequency-penalty F] [--presence-penalty F]
 //	    [--provider-options JSON]
-//	model small [<provider>/<id>] [...]
+//
+// model small [<provider>/<id>] [...]
+// model subagent [<provider>/<id>] [...]
 //
 // "add" registers a model on an existing provider (the provider must have
 // been declared with `provider add` first). "remove" removes it. "large" and
 // "small" set the selected model for that slot, or print the current
-// selection as <provider>/<id> when given no argument.
+// selection as <provider>/<id> when given no argument. "subagent" appends
+// one entry to the subagent model list (each line adds an entry), or prints
+// the configured list one per line when given no argument.
 func handleModel(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.Writer) error {
 	b := configBuilderFromCtx(ctx)
 	if b == nil {
 		return nil
 	}
 	if len(args) < 2 {
-		return usage(stderr, "usage: model add|remove <provider>/<id> | model large|small [<provider>/<id>]")
+		return usage(stderr, "usage: model add|remove <provider>/<id> | model large|small [<provider>/<id>] | model subagent [<provider>/<id>]")
 	}
 
 	switch args[1] {
@@ -46,8 +50,10 @@ func handleModel(ctx context.Context, args []string, stdin io.Reader, stdout, st
 		return modelRemove(b, args, stderr)
 	case "large", "small":
 		return modelSelect(b, args, stdout, stderr)
+	case "subagent":
+		return modelSubagent(b, args, stdout, stderr)
 	default:
-		return usage(stderr, fmt.Sprintf("model: unknown subcommand %q (expected add, remove, large, or small)", args[1]))
+		return usage(stderr, fmt.Sprintf("model: unknown subcommand %q (expected add, remove, large, small, or subagent)", args[1]))
 	}
 }
 
@@ -212,5 +218,57 @@ func modelSelect(b *ConfigBuilder, args []string, stdout, stderr io.Writer) erro
 	}
 
 	slog.Info("Model selected in shell config", "slot", slot, "provider", provider, "model", id)
+	return nil
+}
+
+// modelSubagent manages the subagent model list. With no argument it prints
+// the configured models one per line; with <provider>/<id> it appends one
+// entry, replacing any existing entry with the same provider and model id.
+// Each `model subagent` line adds an entry, in the order written. Like
+// `model large`, it does not require the provider to be declared here: a
+// default provider resolves at load, and an entry naming a provider crush
+// cannot serve is skipped when candidates are gathered.
+func modelSubagent(b *ConfigBuilder, args []string, stdout, stderr io.Writer) error {
+	// No argument: print the configured list as <provider>/<id>.
+	if len(args) < 3 {
+		arr, _ := b.root["subagent_models"].([]any)
+		for _, item := range arr {
+			m, ok := item.(map[string]any)
+			if !ok {
+				continue
+			}
+			provider, _ := m["provider"].(string)
+			id, _ := m["model"].(string)
+			if provider != "" && id != "" {
+				fmt.Fprintln(stdout, provider+"/"+id)
+			}
+		}
+		return nil
+	}
+
+	provider, id, ok := splitProviderModel(args[2])
+	if !ok {
+		return usage(stderr, fmt.Sprintf("model subagent: expected <provider>/<id>, got %q", args[2]))
+	}
+
+	sel := map[string]any{"provider": provider, "model": id}
+	if err := applyFlags(modelSelectFlags, args, 3, sel, "model subagent", stderr); err != nil {
+		return err
+	}
+
+	// Re-adding the same provider and model replaces the existing entry,
+	// matching the update-in-place behavior of `model add` and `model large`.
+	arr, _ := b.root["subagent_models"].([]any)
+	kept := make([]any, 0, len(arr)+1)
+	for _, item := range arr {
+		m, ok := item.(map[string]any)
+		if ok && m["provider"] == provider && m["model"] == id {
+			continue
+		}
+		kept = append(kept, item)
+	}
+	b.root["subagent_models"] = append(kept, sel)
+
+	slog.Info("Subagent model added in shell config", "provider", provider, "model", id)
 	return nil
 }

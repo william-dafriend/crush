@@ -244,6 +244,13 @@
           "type": "object",
           "description": "Model configurations for different model types"
         },
+        "subagent_models": {
+          "items": {
+            "$ref": "#/$defs/SelectedModel"
+          },
+          "type": "array",
+          "description": "Models subagents may be selected from"
+        },
         "providers": {
           "additionalProperties": {
             "$ref": "#/$defs/ProviderConfig"

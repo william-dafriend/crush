@@ -161,15 +161,49 @@ func (c *coordinator) overrideDispatchAgent(ctx context.Context, access string, 
 	if err != nil {
 		return nil, config.SelectedModel{}, false, "the parent session's model is unavailable: " + err.Error()
 	}
+	return c.resolveDispatchAgent(ctx, access, readOnly, params, parent, false)
+}
+
+// selectDispatchAgent resolves the model for a new dispatch. Without an
+// override on the call, the configured subagent models choose it; an explicit
+// override still resolves against the full catalog.
+func (c *coordinator) selectDispatchAgent(ctx context.Context, access string, readOnly bool, params AgentDispatchParams, parentSessionID string) (agent SessionAgent, sel config.SelectedModel, hasOverride bool, refusal string) {
+	parent, err := c.SessionModel(ctx, parentSessionID)
+	if err != nil {
+		return nil, config.SelectedModel{}, false, "the parent session's model is unavailable: " + err.Error()
+	}
+	return c.resolveDispatchAgent(ctx, access, readOnly, params, parent, true)
+}
+
+// resolveDispatchAgent applies an override, else a selection, and reports the
+// agent the dispatch runs on. A nil agent means the shared subagent serves
+// the selection, which happens when it lands on the configured large model
+// and no override was asked for.
+func (c *coordinator) resolveDispatchAgent(ctx context.Context, access string, readOnly bool, params AgentDispatchParams, parent Model, selectModel bool) (agent SessionAgent, sel config.SelectedModel, hasOverride bool, refusal string) {
 	sel, hasOverride, refusal = c.resolveModelOverride(params, parent)
 	if refusal != "" {
 		return nil, sel, hasOverride, refusal
 	}
 	if !hasOverride {
-		if def, ok := c.cfg.Config().Models[config.SelectedModelTypeLarge]; ok && reflect.DeepEqual(parent.ModelCfg, def) {
+		if selectModel {
+			task := SubagentTask{
+				Prompt:   params.Prompt,
+				Label:    params.Label,
+				Access:   access,
+				ReadOnly: readOnly,
+				Parent:   parent.ModelCfg,
+			}
+			s, r := c.selectSubagentModel(ctx, task)
+			if r != "" {
+				return nil, config.SelectedModel{}, false, r
+			}
+			sel = s
+		} else {
+			sel = parent.ModelCfg
+		}
+		if def, ok := c.cfg.Config().Models[config.SelectedModelTypeLarge]; ok && reflect.DeepEqual(sel, def) {
 			return nil, config.SelectedModel{}, false, ""
 		}
-		sel = parent.ModelCfg
 	}
 	agent, refusal = c.overrideTaskAgent(ctx, access, readOnly, sel)
 	return agent, sel, hasOverride, refusal

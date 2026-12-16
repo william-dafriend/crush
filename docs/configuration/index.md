@@ -175,6 +175,21 @@ provider add my-secret-provider \
   --api-key "$(op read my-secret-key)"
 ```
 
+## Subagent models
+
+Every `model subagent` line adds a model to the list subagents may be selected
+from. When a subagent is dispatched without an explicit model, Crush picks from
+this list based on the task the subagent performs. With no entries, subagents
+keep running on the parent session's model.
+
+```bash
+model subagent anthropic/claude-3-5-haiku
+model subagent openai/gpt-5-mini
+```
+
+The list is `subagent_models` in `crush.json`. See the `model subagent`
+reference for the flags each entry accepts.
+
 ## Why Bash?
 
 Two reasons:

@@ -1,8 +1,8 @@
 ---
 title: Provider and Model Commands
 summary: The provider and model commands manage providers and models from your crushrc.
-description: Reference the provider and model commands, with flags for provider types, custom providers, models, reasoning tiers, sampling, and the large and small slots.
-tags: Command Reference, provider, model, provider add, model large, model small
+description: Reference the provider and model commands, with flags for provider types, custom providers, models, reasoning tiers, sampling, the large and small slots, and the subagent model list.
+tags: Command Reference, provider, model, provider add, model large, model small, model subagent
 ---
 
 ## Command Reference
@@ -205,6 +205,7 @@ Available Commands:
   rm        Alias for remove
   large     Set or print the large model
   small     Set or print the small model
+  subagent  Add a model to the subagent list, or print the list
 ```
 
 #### `model add`
@@ -280,4 +281,39 @@ Flags:
 model large openai/gpt-4o --think
 echo "coding with: $(model large)"   # prints: openai/gpt-4o
 ```
+
+#### `model subagent`
+
+Add a model to the list subagents may be selected from. Every line adds one
+entry, kept in the order written. With no model argument, print the list as
+`<provider>/<id>`, one per line. Adding the same `<provider>/<id>` twice
+replaces the earlier entry rather than duplicating it.
+
+```text
+Usage:
+  model subagent [<provider>/<id>] [flags]
+
+Flags:
+      --think                       enable thinking mode
+      --reasoning-effort string     low, medium, or high
+      --max-tokens int              maximum output tokens
+      --temperature float           sampling temperature
+      --top-p float                 top-p sampling (0–1)
+      --top-k int                   top-k sampling
+      --frequency-penalty float     frequency penalty
+      --presence-penalty float      presence penalty
+      --provider-options JSON       merge a provider-specific JSON object
+```
+
+```bash
+model subagent anthropic/claude-3-5-haiku
+model subagent openai/gpt-5-mini --reasoning-effort low
+echo "subagents may run on: $(model subagent)"
+```
+
+When a subagent is dispatched without an explicit model, Crush picks from this
+list based on the task the subagent performs, using the small model as the
+picker. With no entries configured, subagents keep running on the parent
+session's model. The list is `subagent_models` in `crush.json`, and an entry
+naming a provider Crush cannot serve is skipped.
 
