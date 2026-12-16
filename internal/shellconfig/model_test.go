@@ -221,3 +221,75 @@ provider rm anthropic`)
 	require.Len(t, models, 1)
 	require.Equal(t, "b", models[0].(map[string]any)["id"])
 }
+
+// TestModelSubagentAppends verifies each line adds one entry to the list,
+// kept in the order written.
+func TestModelSubagentAppends(t *testing.T) {
+	t.Parallel()
+
+	result := loadScript(t, `provider add openai --api-key k
+provider add anthropic --api-key k
+model subagent anthropic/claude-3-5-haiku
+model subagent openai/gpt-5-mini`)
+
+	arr := result["subagent_models"].([]any)
+	require.Len(t, arr, 2)
+	require.Equal(t, map[string]any{"provider": "anthropic", "model": "claude-3-5-haiku"}, arr[0])
+	require.Equal(t, map[string]any{"provider": "openai", "model": "gpt-5-mini"}, arr[1])
+}
+
+// TestModelSubagentFlags verifies a selection entry carries the same knobs
+// as `model large` and `model small`.
+func TestModelSubagentFlags(t *testing.T) {
+	t.Parallel()
+
+	result := loadScript(t, `provider add openai --api-key k
+model subagent openai/gpt-5-mini --think --reasoning-effort low --max-tokens 512 --temperature 0.2`)
+
+	sel := result["subagent_models"].([]any)[0].(map[string]any)
+	require.Equal(t, "openai", sel["provider"])
+	require.Equal(t, "gpt-5-mini", sel["model"])
+	require.Equal(t, true, sel["think"])
+	require.Equal(t, "low", sel["reasoning_effort"])
+	require.Equal(t, float64(512), sel["max_tokens"])
+	require.Equal(t, 0.2, sel["temperature"])
+}
+
+// TestModelSubagentReplacesDuplicate verifies re-adding the same provider and
+// model id updates the entry in place instead of appending a duplicate.
+func TestModelSubagentReplacesDuplicate(t *testing.T) {
+	t.Parallel()
+
+	result := loadScript(t, `provider add openai --api-key k
+model subagent openai/gpt-5-mini
+model subagent openai/gpt-5-mini --max-tokens 1024`)
+
+	arr := result["subagent_models"].([]any)
+	require.Len(t, arr, 1)
+	require.Equal(t, float64(1024), arr[0].(map[string]any)["max_tokens"])
+}
+
+// TestModelSubagentPrint verifies `model subagent` with no argument prints
+// the configured list one entry per line.
+func TestModelSubagentPrint(t *testing.T) {
+	t.Parallel()
+
+	result := loadScript(t, `provider add openai --api-key k
+provider add anthropic --api-key k
+model subagent anthropic/claude-3-5-haiku
+model subagent openai/gpt-5-mini
+option data-directory "$(model subagent)"`)
+
+	require.Equal(t, "anthropic/claude-3-5-haiku\nopenai/gpt-5-mini", result["options"].(map[string]any)["data_directory"])
+}
+
+// TestModelSubagentNoSlash verifies the entry form is <provider>/<id>.
+func TestModelSubagentNoSlash(t *testing.T) {
+	t.Parallel()
+
+	path := filepath.Join(t.TempDir(), "crushrc")
+	_, err := LoadShellConfig(t.Context(), path, []byte(`provider add openai --api-key k
+model subagent gpt-5-mini`))
+	require.Error(t, err)
+	require.Contains(t, err.Error(), "expected <provider>/<id>")
+}

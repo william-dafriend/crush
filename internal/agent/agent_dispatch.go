@@ -419,9 +419,11 @@ func (c *coordinator) agentDispatchTool(ctx context.Context, parentAgentID strin
 
 			// A subagent off the shared one's model gets a dedicated agent.
 			// It is resolved before the label is taken, so a refused
-			// override leaves the label free for an immediate retry.
+			// override leaves the label free for an immediate retry. With
+			// no override on the call, the configured subagent models
+			// choose the model from the task.
 			access := accessOrRead(params.Access)
-			overrideAgent, sel, hasOverride, refusal := c.overrideDispatchAgent(ctx, access, readOnly, params, parentSessionID)
+			overrideAgent, sel, hasOverride, refusal := c.selectDispatchAgent(ctx, access, readOnly, params, parentSessionID)
 			if refusal != "" {
 				return fantasy.NewTextErrorResponse(refusal), nil
 			}

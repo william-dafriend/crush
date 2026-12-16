@@ -1154,6 +1154,11 @@ type Config struct {
 	// We currently only support large/small as values here.
 	Models map[SelectedModelType]SelectedModel `json:"models,omitempty" jsonschema:"description=Model configurations for different model types,example={\"large\":{\"model\":\"gpt-4o\",\"provider\":\"openai\"}}"`
 
+	// SubagentModels are the models subagents may be selected from, in
+	// priority order. When empty, subagents run on the parent session's
+	// model.
+	SubagentModels []SelectedModel `json:"subagent_models,omitempty" jsonschema:"description=Models subagents may be selected from, in priority order"`
+
 	// Recently used models stored in the data directory config.
 	RecentModels map[SelectedModelType][]SelectedModel `json:"recent_models,omitempty" jsonschema:"-"`
 
@@ -1194,6 +1199,7 @@ type Config struct {
 func (c *Config) cloneForWrite() *Config {
 	nc := *c
 	nc.Models = maps.Clone(c.Models)
+	nc.SubagentModels = slices.Clone(c.SubagentModels)
 	nc.RecentModels = maps.Clone(c.RecentModels)
 	nc.MCP = maps.Clone(c.MCP)
 	if c.Options != nil {
@@ -1217,6 +1223,21 @@ func (c *Config) ensureTUI() *TUIOptions {
 		c.Options.TUI = &TUIOptions{}
 	}
 	return c.Options.TUI
+}
+
+// SubagentSelections returns the configured subagent models in priority
+// order, as a fresh slice. Entries missing a provider or model id are
+// skipped: they cannot serve a request. An empty result means no subagent
+// models are configured, and subagents fall back to the parent's model.
+func (c *Config) SubagentSelections() []SelectedModel {
+	var sel []SelectedModel
+	for _, s := range c.SubagentModels {
+		if s.Provider == "" || s.Model == "" {
+			continue
+		}
+		sel = append(sel, s)
+	}
+	return sel
 }
 
 // EnabledProviders returns the providers declared and not disabled. A

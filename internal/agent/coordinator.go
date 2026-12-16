@@ -209,6 +209,9 @@ type coordinator struct {
 
 	// dispatched tracks detached subagents by parent session and label.
 	dispatched *csync.Map[string, *dispatchedAgent]
+	// selector picks the model each dispatch runs on. Nil falls back to
+	// the first candidate in selectSubagentModel.
+	selector SubagentSelector
 	// dispatchMu makes checking a label and registering it one step.
 	dispatchMu sync.Mutex
 	// names hands each new subagent its first name.
@@ -332,6 +335,7 @@ func NewCoordinator(ctx context.Context, opts CoordinatorOptions) (Coordinator, 
 		backgroundAfter: subAgentBackgroundAfter,
 		ledger:          opts.Ledger,
 	}
+	c.selector = autoSelector{cfg: c.cfg, coord: c}
 	if c.runComplete != nil {
 		c.planComplete = &planRunCompletePublisher{
 			workingDir: c.cfg.WorkingDir(),
