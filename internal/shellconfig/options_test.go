@@ -53,7 +53,8 @@ func TestOption_String(t *testing.T) {
 
 	dir := t.TempDir()
 	script := `option data-directory .crush
-option notifications osc`
+option notifications osc
+option metrics-address 127.0.0.1:9090`
 	path := filepath.Join(dir, "crushrc")
 
 	jsonBytes, err := LoadShellConfig(t.Context(), path, []byte(script))
@@ -65,6 +66,7 @@ option notifications osc`
 	opts := result["options"].(map[string]any)
 	require.Equal(t, ".crush", opts["data_directory"])
 	require.Equal(t, "osc", opts["notifications"])
+	require.Equal(t, "127.0.0.1:9090", opts["metrics_listen_address"])
 }
 
 func TestOption_List(t *testing.T) {

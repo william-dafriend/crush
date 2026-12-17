@@ -989,6 +989,13 @@
           "description": "Disable sending metrics",
           "default": false
         },
+        "metrics_listen_address": {
+          "type": "string",
+          "description": "TCP address for the Prometheus metrics endpoint, e.g. 127.0.0.1:9090. Empty (default) disables it. The endpoint is unauthenticated: bind to loopback only.",
+          "examples": [
+            "127.0.0.1:9090"
+          ]
+        },
         "initialize_as": {
           "type": "string",
           "description": "Name of the context file to create/update during project initialization",

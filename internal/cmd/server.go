@@ -12,6 +12,7 @@ import (
 
 	"github.com/charmbracelet/crush/internal/config"
 	crushlog "github.com/charmbracelet/crush/internal/log"
+	"github.com/charmbracelet/crush/internal/metrics"
 	"github.com/charmbracelet/crush/internal/server"
 	"github.com/charmbracelet/x/term"
 	"github.com/spf13/cobra"
@@ -87,6 +88,15 @@ started this way does not reap itself or its workspaces when idle.
 			srv.DisableIdleShutdown()
 			srv.DisableWorkspaceAutoClose()
 		}
+
+		if addr := metricsListenAddr(cfg.Config()); addr != "" {
+			metricsListener := metrics.New(addr)
+			if err := metricsListener.Start(cmd.Context()); err != nil {
+				slog.Warn("Metrics listener disabled", "error", err)
+			} else {
+				slog.Info("Metrics listening", "addr", metricsListener.Addr())
+			}
+		}
 		slog.Info("Starting Crush server...", "addr", serverHost)
 
 		errch := make(chan error, 1)
@@ -152,4 +162,18 @@ func awaitStop(ctx context.Context, srv *server.Server, errch <-chan error) erro
 			return err
 		}
 	}
+}
+
+// metricsAddrEnv overrides the configured metrics listen address when set.
+const metricsAddrEnv = "CRUSH_METRICS_ADDR"
+
+// metricsListenAddr resolves the Prometheus metrics listen address. The
+// CRUSH_METRICS_ADDR environment variable takes precedence over the
+// configured options.metrics_listen_address. An empty address disables
+// the listener.
+func metricsListenAddr(cfg *config.Config) string {
+	if addr := os.Getenv(metricsAddrEnv); addr != "" {
+		return addr
+	}
+	return cfg.Options.MetricsListenAddress
 }

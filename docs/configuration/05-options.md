@@ -155,6 +155,7 @@ Option keys are kebab-case in `crushrc` and snake_case under `options` in
 | `option attribution-trailer-style`   | `options.attribution.trailer_style`         |
 | `option data-directory`              | `options.data_directory`                    |
 | `option initialize-as`               | `options.initialize_as`                     |
+| `option metrics-address`             | `options.metrics_listen_address`            |
 | `option notifications`               | `options.notifications`                     |
 | `option coreutils`                   | `options.coreutils`                         |
 | `option default-mode`                | `options.default_mode`                      |

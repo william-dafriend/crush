@@ -87,6 +87,7 @@ variables:
 | `CRUSH_CACHE_DIR`                    | Override the cache directory                                                                            |
 | `CRUSH_SKILLS_DIR`                   | Use this directory instead of the default global [skills](/integrations/skills) directories             |
 | `CRUSH_DISABLE_METRICS`              | Set to `1` to opt out of [metrics](/advanced/metrics)                                                   |
+| `CRUSH_METRICS_ADDR`                 | TCP address for the Prometheus [metrics endpoint](/advanced/metrics#prometheus-metrics-endpoint), e.g. `127.0.0.1:9090`. Overrides `options.metrics_listen_address`. |
 | `DO_NOT_TRACK`                       | Set to `1` to opt out of metrics (convention)                                                           |
 | `CRUSH_DISABLE_PROVIDER_AUTO_UPDATE` | Set to `1` to disable [provider auto-updates](/advanced/provider-updates)                               |
 | `CATWALK_URL`                        | Override the [Catwalk](/advanced/provider-updates) provider catalog URL                                 |

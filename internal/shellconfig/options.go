@@ -270,9 +270,10 @@ var optionSpecs = map[string]optionSpec{
 	"subagents":            {jsonKey: "disable_subagents", kind: optBool, inverted: true},
 
 	// String fields.
-	"notifications":  {jsonKey: "notifications", kind: optString},
-	"data-directory": {jsonKey: "data_directory", kind: optString},
-	"initialize-as":  {jsonKey: "initialize_as", kind: optString},
+	"notifications":   {jsonKey: "notifications", kind: optString},
+	"data-directory":  {jsonKey: "data_directory", kind: optString},
+	"initialize-as":   {jsonKey: "initialize_as", kind: optString},
+	"metrics-address": {jsonKey: "metrics_listen_address", kind: optString},
 
 	// Integer fields.
 	"request-timeout":        {jsonKey: "request_timeout", kind: optInt},

@@ -56,5 +56,36 @@ option metrics false
 
 </code-group>
 
+## Prometheus metrics endpoint
+
+Crush's server can also expose its metrics locally for Prometheus to scrape.
+This is separate from the usage metrics above: opting out of usage metrics does
+not disable the endpoint, and the endpoint is off unless you give it an address.
+
+When enabled, the server listens on a TCP address and serves `GET /metrics`
+with Crush's own metrics, currently `crush_build_info` (version, commit, and
+build ID). The endpoint is unauthenticated: bind it to loopback, never to
+`0.0.0.0`.
+
+<code-group>
+
+```bash title="crushrc"
+# crushrc
+option metrics-address 127.0.0.1:9090
+# or: export CRUSH_METRICS_ADDR=127.0.0.1:9090
+```
+
+```json title="crush.json"
+{
+  "options": { "metrics_listen_address": "127.0.0.1:9090" }
+}
+```
+
+</code-group>
+
+The address may use port `0` to let the OS assign a free port; the assigned
+address is logged when the server starts. If the port is already taken, the
+server logs a warning and continues without metrics.
+
 [hyper]: https://hyper.charm.land
 
